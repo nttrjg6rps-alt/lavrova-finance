@@ -1,1 +1,488 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LAVROVA — Учёт финансов студии</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --wine: #5C1A24;
+      --wine-dark: #421118;
+      --milk: #FAF7F2;
+      --beige: #EFE8DF;
+      --card: #FFFFFF;
+      --text: #221A1B;
+      --muted: #6E5D5F;
+      --border: #E2D6C8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: var(--milk);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--wine);
+      color: var(--milk);
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand h1 {
+      margin: 0;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 30px;
+      letter-spacing: 0.08em;
+      font-weight: 600;
+    }
+    .brand p { margin: 2px 0 0; font-size: 13px; opacity: 0.85; }
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    button, select, input {
+      font-family: inherit;
+      font-size: 14px;
+      border-radius: 10px;
+    }
+    .btn {
+      background: var(--milk);
+      color: var(--wine);
+      border: none;
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.secondary {
+      background: transparent;
+      color: var(--milk);
+      border: 1px solid rgba(250,247,242,0.45);
+    }
+    .btn.danger {
+      background: #fbe9ec;
+      color: var(--wine-dark);
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .tab {
+      background: var(--beige);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .tab.active {
+      background: var(--wine);
+      color: var(--milk);
+      border-color: var(--wine);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi .val { font-family: 'Cormorant Garamond', serif; font-size: 32px; font-weight: 700; color: var(--wine); margin-top: 4px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 24px;
+      color: var(--wine);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); }
+    input, select {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      background: var(--milk);
+      color: var(--text);
+    }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; padding-top: 22px; font-size: 14px; color: var(--text); }
+    .preview {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: var(--beige);
+      border-radius: 10px;
+      font-size: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    .table-wrap { overflow-x: auto; }
+    .charts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .note { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>LAVROVA</h1>
+      <p>Учёт финансов студии · Марии, Евгении, Алёны и Дарьи</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn" onclick="copyLink()">Скопировать ссылку</button>
+      <button class="btn secondary" onclick="exportCSV()">Скачать CSV</button>
+    </div>
+  </header>
 
+  <main>
+    <div class="tabs">
+      <button class="tab active" data-tab="summary">Итоги месяца</button>
+      <button class="tab" data-tab="report">Отчёт дня</button>
+      <button class="tab" data-tab="incomes">Таблица доходов</button>
+      <button class="tab" data-tab="expenses">Расходы</button>
+    </div>
+
+    <section id="summary" class="panel active">
+      <div class="grid">
+        <div class="kpi"><div class="label">Общий оборот</div><div class="val" id="kpiGross">0 ₽</div></div>
+        <div class="kpi"><div class="label">Выплаты мастерам</div><div class="val" id="kpiMaster">0 ₽</div></div>
+        <div class="kpi"><div class="label">Выручка до расходов</div><div class="val" id="kpiStudio">0 ₽</div></div>
+        <div class="kpi"><div class="label">Расходы студии</div><div class="val" id="kpiExpenses">0 ₽</div></div>
+        <div class="kpi"><div class="label">Чистая прибыль</div><div class="val" id="kpiProfit">0 ₽</div></div>
+        <div class="kpi"><div class="label">Новых клиентов</div><div class="val" id="kpiClients">0</div></div>
+      </div>
+
+      <div class="card">
+        <h2>Выплаты по мастерам</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Мастер</th><th>Записей</th><th>Оборот</th><th>Выплата</th><th>Доля студии</th></tr></thead>
+            <tbody id="masterSummaryBody"></tbody>
+          </table>
+        </div>
+        <p class="note">Данные хранятся в браузере устройства (localStorage). Для синхронизации между телефонами команды можно подключить Google Таблицу или экспорт/импорт CSV.</p>
+      </div>
+
+      <div class="charts">
+        <div class="card"><h2>Выручка по мастерам</h2><canvas id="masterChart"></canvas></div>
+        <div class="card"><h2>Расходы по категориям</h2><canvas id="expenseChart"></canvas></div>
+      </div>
+    </section>
+
+    <section id="report" class="panel">
+      <div class="card">
+        <h2>Добавить запись о работе</h2>
+        <form id="incomeForm" class="form-grid">
+          <label>Дата <input type="date" id="incDate" required /></label>
+          <label>Мастер
+            <select id="incMaster">
+              <option value="Мария">Мария</option>
+              <option value="Евгения">Евгения</option>
+              <option value="Алёна">Алёна</option>
+              <option value="Дарья">Дарья</option>
+            </select>
+          </label>
+          <label>Клиент / услуга <input type="text" id="incService" placeholder="Например, классический 60 мин" required /></label>
+          <label>Сумма, ₽ <input type="number" id="incAmount" min="0" step="50" required /></label>
+          <label>Доля мастера, % <input type="number" id="incShare" min="0" max="100" value="40" /></label>
+          <div class="checkbox-row"><input type="checkbox" id="incNewClient" /><span>Новый клиент</span></div>
+        </form>
+        <div class="preview">
+          <span>Выплата мастеру: <strong id="prevMaster">0 ₽</strong></span>
+          <span>Доля студии: <strong id="prevStudio">0 ₽</strong></span>
+        </div>
+        <div style="margin-top:14px;">
+          <button class="btn" type="submit" form="incomeForm">Сохранить запись</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="incomes" class="panel">
+      <div class="card">
+        <h2>Таблица доходов</h2>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <select id="filterMaster" onchange="render()">
+            <option value="">Все мастера</option>
+            <option value="Мария">Мария</option>
+            <option value="Евгения">Евгения</option>
+            <option value="Алёна">Алёна</option>
+            <option value="Дарья">Дарья</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Дата</th><th>Мастер</th><th>Услуга</th><th>Сумма</th><th>Мастеру</th><th>Студии</th><th>Новый</th><th></th></tr></thead>
+            <tbody id="incomesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="expenses" class="panel">
+      <div class="card">
+        <h2>Добавить расход</h2>
+        <form id="expenseForm" class="form-grid">
+          <label>Дата <input type="date" id="expDate" required /></label>
+          <label>Категория
+            <select id="expCategory">
+              <option>Аренда и КУ</option>
+              <option>Ozon (расходники и подарки)</option>
+              <option>Команда</option>
+              <option>Маркетинг и CRM</option>
+              <option>Визитки и сертификаты</option>
+              <option>Налог</option>
+            </select>
+          </label>
+          <label>Описание <input type="text" id="expDesc" placeholder="Например, аренда за месяц" required /></label>
+          <label>Сумма, ₽ <input type="number" id="expAmount" min="0" step="1" required /></label>
+        </form>
+        <div style="margin-top:14px;">
+          <button class="btn" type="submit" form="expenseForm">Добавить расход</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Список расходов</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Дата</th><th>Категория</th><th>Описание</th><th>Сумма</th><th></th></tr></thead>
+            <tbody id="expensesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'lavrova_finance_v1';
+    const MASTERS = ['Мария', 'Евгения', 'Алёна', 'Дарья'];
+
+    const defaultData = {
+      incomes: [
+        { id: 1, date: '2026-12-31', master: 'Мария', service: 'Итого декабрь (с учётом вычета доли Евгении и сертификата 10 000 ₽)', amount: 619050, masterShare: 66220, newClient: false }
+      ],
+      expenses: [
+        { id: 101, date: '2026-12-01', category: 'Аренда и КУ', desc: 'Аренда 45 000 + КУ 6 000', amount: 51000 },
+        { id: 102, date: '2026-12-10', category: 'Ozon (расходники и подарки)', desc: 'Расходники и подарки к НГ', amount: 25954 },
+        { id: 103, date: '2026-12-20', category: 'Команда', desc: 'Администратор 7 500 + премия Евгении 5 000', amount: 12500 },
+        { id: 104, date: '2026-12-22', category: 'Маркетинг и CRM', desc: 'СММ, DIKIDI, Авито', amount: 8686 },
+        { id: 105, date: '2026-12-25', category: 'Визитки и сертификаты', desc: 'Полиграфия и сертификаты', amount: 2600 },
+        { id: 106, date: '2026-12-28', category: 'Налог', desc: 'Налог за декабрь', amount: 1695 }
+      ],
+      baseNewClients: 20
+    };
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || defaultData;
+    let masterChart, expenseChart;
+
+    const fmt = (n) => Math.round(n).toLocaleString('ru-RU') + ' ₽';
+    const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    const incMaster = document.getElementById('incMaster');
+    const incAmount = document.getElementById('incAmount');
+    const incShare = document.getElementById('incShare');
+
+    function updatePreview() {
+      const amt = Number(incAmount.value || 0);
+      const pct = incMaster.value === 'Мария' ? 0 : Number(incShare.value || 0);
+      const payout = Math.round(amt * pct / 100);
+      document.getElementById('prevMaster').textContent = fmt(payout);
+      document.getElementById('prevStudio').textContent = fmt(amt - payout);
+    }
+    incMaster.addEventListener('change', () => {
+      if (incMaster.value === 'Мария') incShare.value = 0;
+      else if (Number(incShare.value) === 0) incShare.value = 40;
+      updatePreview();
+    });
+    incAmount.addEventListener('input', updatePreview);
+    incShare.addEventListener('input', updatePreview);
+
+    document.getElementById('incomeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const amt = Number(incAmount.value || 0);
+      const pct = incMaster.value === 'Мария' ? 0 : Number(incShare.value || 0);
+      state.incomes.unshift({
+        id: Date.now(),
+        date: document.getElementById('incDate').value,
+        master: incMaster.value,
+        service: document.getElementById('incService').value.trim(),
+        amount: amt,
+        masterShare: Math.round(amt * pct / 100),
+        newClient: document.getElementById('incNewClient').checked
+      });
+      save();
+      e.target.reset();
+      updatePreview();
+      render();
+      alert('Запись добавлена');
+    });
+
+    document.getElementById('expenseForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.expenses.unshift({
+        id: Date.now(),
+        date: document.getElementById('expDate').value,
+        category: document.getElementById('expCategory').value,
+        desc: document.getElementById('expDesc').value.trim(),
+        amount: Number(document.getElementById('expAmount').value || 0)
+      });
+      save();
+      e.target.reset();
+      render();
+      alert('Расход добавлен');
+    });
+
+    function deleteIncome(id) {
+      state.incomes = state.incomes.filter(x => x.id !== id);
+      save();
+      render();
+    }
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter(x => x.id !== id);
+      save();
+      render();
+    }
+
+    function copyLink() {
+      navigator.clipboard?.writeText(location.href);
+      alert('Ссылка скопирована');
+    }
+
+    function exportCSV() {
+      const rows = [['Тип', 'Дата', 'Мастер/Категория', 'Описание', 'Сумма', 'Выплата мастеру']];
+      state.incomes.forEach(i => rows.push(['Доход', i.date, i.master, i.service, i.amount, i.masterShare]));
+      state.expenses.forEach(e => rows.push(['Расход', e.date, e.category, e.desc, e.amount, 0]));
+      const csv = rows.map(r => r.map(v => `"${String(v).replaceAll('"', '""')}"`).join(';')).join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'lavrova-finance.csv';
+      a.click();
+    }
+
+    function render() {
+      const gross = state.incomes.reduce((s, x) => s + Number(x.amount || 0), 0);
+      const masterTotal = state.incomes.reduce((s, x) => s + Number(x.masterShare || 0), 0);
+      const studioRevenue = gross - masterTotal;
+      const expensesTotal = state.expenses.reduce((s, x) => s + Number(x.amount || 0), 0);
+      const netProfit = studioRevenue - expensesTotal;
+      const extraClients = state.incomes.filter(x => x.newClient).length;
+      const totalClients = (state.incomes.length === 1 && state.incomes[0].id === 1 ? state.baseNewClients : 0) + extraClients;
+
+      document.getElementById('kpiGross').textContent = fmt(gross);
+      document.getElementById('kpiMaster').textContent = fmt(masterTotal);
+      document.getElementById('kpiStudio').textContent = fmt(studioRevenue);
+      document.getElementById('kpiExpenses').textContent = fmt(expensesTotal);
+      document.getElementById('kpiProfit').textContent = fmt(netProfit);
+      document.getElementById('kpiClients').textContent = totalClients;
+
+      const byMaster = Object.fromEntries(MASTERS.map(m => [m, { count: 0, gross: 0, payout: 0 }]));
+      state.incomes.forEach(i => {
+        if (!byMaster[i.master]) byMaster[i.master] = { count: 0, gross: 0, payout: 0 };
+        byMaster[i.master].count += 1;
+        byMaster[i.master].gross += Number(i.amount || 0);
+        byMaster[i.master].payout += Number(i.masterShare || 0);
+      });
+
+      document.getElementById('masterSummaryBody').innerHTML = MASTERS.map(m => {
+        const d = byMaster[m];
+        return `<tr><td>${m}</td><td>${d.count}</td><td>${fmt(d.gross)}</td><td>${fmt(d.payout)}</td><td>${fmt(d.gross - d.payout)}</td></tr>`;
+      }).join('');
+
+      const filterM = document.getElementById('filterMaster').value;
+      const filtered = state.incomes.filter(i => !filterM || i.master === filterM);
+      document.getElementById('incomesBody').innerHTML = filtered.map(i => `
+        <tr>
+          <td>${i.date}</td>
+          <td>${i.master}</td>
+          <td>${i.service}</td>
+          <td>${fmt(i.amount)}</td>
+          <td>${fmt(i.masterShare)}</td>
+          <td>${fmt(i.amount - i.masterShare)}</td>
+          <td>${i.newClient ? 'Да' : '—'}</td>
+          <td><button class="btn danger" onclick="deleteIncome(${i.id})">×</button></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('expensesBody').innerHTML = state.expenses.map(e => `
+        <tr>
+          <td>${e.date}</td>
+          <td>${e.category}</td>
+          <td>${e.desc}</td>
+          <td>${fmt(e.amount)}</td>
+          <td><button class="btn danger" onclick="deleteExpense(${e.id})">×</button></td>
+        </tr>
+      `).join('');
+
+      const expByCat = {};
+      state.expenses.forEach(e => { expByCat[e.category] = (expByCat[e.category] || 0) + Number(e.amount || 0); });
+
+      if (masterChart) masterChart.destroy();
+      masterChart = new Chart(document.getElementById('masterChart'), {
+        type: 'bar',
+        data: {
+          labels: MASTERS,
+          datasets: [{ label: 'Оборот, ₽', data: MASTERS.map(m => byMaster[m].gross), backgroundColor: '#5C1A24' }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+      });
+
+      if (expenseChart) expenseChart.destroy();
+      expenseChart = new Chart(document.getElementById('expenseChart'), {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(expByCat),
+          datasets: [{ data: Object.values(expByCat), backgroundColor: ['#5C1A24', '#8C3B47', '#B87A82', '#D8B4A0', '#EFE8DF', '#6E5D5F'] }]
+        },
+        options: { responsive: true }
+      });
+    }
+
+    document.getElementById('incDate').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('expDate').value = new Date().toISOString().slice(0, 10);
+    updatePreview();
+    render();
+  </script>
+</body>
+</html>
